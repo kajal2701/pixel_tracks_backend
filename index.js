@@ -12,6 +12,7 @@ import inventoryRoutes from './routes/inventory.js';
 import productRoutes from './routes/products.js';
 import productionRoutes from './routes/production.js';
 import invoiceRoutes from './routes/invoices.js';
+import twoFactorRoutes from './routes/twoFactor.js';
 import { sendMail, verifyMailer } from './services/mailer.js';
 
 
@@ -43,6 +44,7 @@ app.use('/api/inventory', inventoryRoutes);
 app.use('/api/products', productRoutes);
 app.use('/api/production', productionRoutes);
 app.use('/api/invoices', invoiceRoutes);
+app.use('/api/two-factor', twoFactorRoutes);
 
 // GET /test-email?to=you@example.com  — sends a test email and confirms SMTP works
 app.get('/test-email', async (req, res) => {

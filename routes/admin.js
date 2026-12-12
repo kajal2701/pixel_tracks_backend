@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import bcrypt from 'bcryptjs';
 import db from '../db.js';
+import { createLoginTwoFactorChallenge } from '../services/twoFactorService.js';
 
 const router = Router();
 
@@ -45,12 +46,26 @@ router.post('/login', async (req, res) => {
       return res.status(401).json({ message: 'Invalid username or password.' });
     }
 
+    if (Boolean(admin.two_factor_enabled)) {
+      const challenge = await createLoginTwoFactorChallenge({
+        userType: 'admin',
+        account: admin,
+      });
+      return res.json({
+        requiresTwoFactor: true,
+        userType: 'admin',
+        challengeToken: challenge.challengeToken,
+        maskedEmail: challenge.maskedEmail,
+        message: 'Verification code sent to your email.',
+      });
+    }
+
     // Return admin info without the password
     const { password: _hidden, ...adminData } = admin;
 
-    res.json({ message: 'Login successful', admin: adminData });
+    res.json({ requiresTwoFactor: false, message: 'Login successful', admin: adminData });
   } catch (err) {
-    res.status(500).json({ message: 'Database error', error: err.message });
+    res.status(err.status || 500).json({ message: err.message || 'Database error', error: err.message });
   }
 });
 
@@ -59,7 +74,7 @@ router.post('/login', async (req, res) => {
 router.get('/users', async (req, res) => {
   try {
     const [results] = await db.query(
-      "SELECT id, username, email, role, quick_access, status, created_at, updated_at FROM prixel_admin_users WHERE status = 'active' ORDER BY created_at DESC",
+      "SELECT id, username, email, role, quick_access, status, two_factor_enabled, two_factor_enabled_at, created_at, updated_at FROM prixel_admin_users WHERE status = 'active' ORDER BY created_at DESC",
     );
     res.json({ data: results, total: results.length });
   } catch (err) {
@@ -84,7 +99,7 @@ router.get('/users/role/production-tech', async (req, res) => {
 router.get('/users/:id', async (req, res) => {
   try {
     const [rows] = await db.query(
-      'SELECT id, username, email, role, quick_access, status, created_at, updated_at FROM prixel_admin_users WHERE id = ?',
+      'SELECT id, username, email, role, quick_access, status, two_factor_enabled, two_factor_enabled_at, created_at, updated_at FROM prixel_admin_users WHERE id = ?',
       [req.params.id],
     );
     if (rows.length === 0) return res.status(404).json({ message: 'User not found.' });
@@ -159,7 +174,7 @@ router.put('/users/:id', async (req, res) => {
     if (result.affectedRows === 0) return res.status(404).json({ message: 'User not found.' });
 
     const [rows] = await db.query(
-      'SELECT id, username, email, role, quick_access, status, created_at, updated_at FROM prixel_admin_users WHERE id = ?',
+      'SELECT id, username, email, role, quick_access, status, two_factor_enabled, two_factor_enabled_at, created_at, updated_at FROM prixel_admin_users WHERE id = ?',
       [req.params.id],
     );
     res.json({ message: 'User updated successfully', data: rows[0] });

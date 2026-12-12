@@ -6,6 +6,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import db from '../db.js';
 import { sendMail } from '../services/mailer.js';
+import { createLoginTwoFactorChallenge } from '../services/twoFactorService.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -59,12 +60,26 @@ router.post('/login', async (req, res) => {
       return res.status(401).json({ message: 'Invalid customer number or password.' });
     }
 
+    if (Boolean(customer.two_factor_enabled)) {
+      const challenge = await createLoginTwoFactorChallenge({
+        userType: 'customer',
+        account: customer,
+      });
+      return res.json({
+        requiresTwoFactor: true,
+        userType: 'customer',
+        challengeToken: challenge.challengeToken,
+        maskedEmail: challenge.maskedEmail,
+        message: 'Verification code sent to your email.',
+      });
+    }
+
     // Return customer info without the password and access_code
     const { password: _hidden, access_code: _ac, ...customerData } = customer;
 
-    res.json({ message: 'Login successful', customer: customerData });
+    res.json({ requiresTwoFactor: false, message: 'Login successful', customer: customerData });
   } catch (err) {
-    res.status(500).json({ message: 'Database error', error: err.message });
+    res.status(err.status || 500).json({ message: err.message || 'Database error', error: err.message });
   }
 });
 
