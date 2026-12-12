@@ -1043,3 +1043,53 @@ export const sendAdminOverrideModificationEmail = async (order) => {
     html,
   });
 };
+
+const TWO_FACTOR_EMAIL_COPY = {
+  login_2fa: {
+    heading: "Login Verification Code",
+    subject: "Your Two-Factor Login Code — Pixel Tracks",
+    introText: "Use the verification code below to complete your sign-in:",
+    securityNote:
+      "If you did not try to sign in, please ignore this email and change your password immediately.",
+  },
+  enable_2fa: {
+    heading: "Enable Two-Factor Authentication",
+    subject: "Enable Two-Factor Authentication — Pixel Tracks",
+    introText:
+      "Use the verification code below to confirm enabling two-factor authentication on your account:",
+    securityNote:
+      "If you did not request to enable two-factor authentication, please ignore this email and secure your account.",
+  },
+  disable_2fa: {
+    heading: "Disable Two-Factor Authentication",
+    subject: "Disable Two-Factor Authentication — Pixel Tracks",
+    introText:
+      "Use the verification code below to confirm disabling two-factor authentication on your account:",
+    securityNote:
+      "If you did not request to disable two-factor authentication, please ignore this email and secure your account immediately.",
+  },
+};
+
+/**
+ * Send a 2FA verification OTP email for login or enabling/disabling 2FA.
+ */
+export const sendTwoFactorOtpEmail = async ({ to, contactName, otp, purpose = "login_2fa" }) => {
+  const backendUrl = process.env.BACKEND_URL || `http://localhost:${process.env.PORT || 8000}`;
+  const copy = TWO_FACTOR_EMAIL_COPY[purpose] || TWO_FACTOR_EMAIL_COPY.login_2fa;
+
+  const html = renderTemplate("twoFactorOtp", {
+    heading: copy.heading,
+    logoUrl: `${backendUrl}/uploads/email/light_logo.png`,
+    contactName: contactName || "User",
+    introText: copy.introText,
+    otp,
+    securityNote: copy.securityNote,
+    year: new Date().getFullYear().toString(),
+  });
+
+  return sendMail({
+    to,
+    subject: copy.subject,
+    html,
+  });
+};
