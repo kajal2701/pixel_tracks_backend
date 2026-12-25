@@ -33,7 +33,7 @@ app.get('/', (req, res) => {
 });
 
 app.get('/health', (req, res) => {
-  res.status(200).send('OK');
+  res.status(200).json({ status: 'OK', node: process.version });
 });
 
 app.use('/api/customers', customerRoutes);
@@ -72,6 +72,7 @@ app.use((err, req, res, next) => {
 
 // Start server
 app.listen(PORT, () => {
-  console.log(`Server is running on port ${PORT}`);
+  console.log(`Server is running on port ${PORT} | Node ${process.version}`);
   verifyMailer().catch((err) => console.error('[MAIL] SMTP connection FAILED:', err.message));
 });
+
